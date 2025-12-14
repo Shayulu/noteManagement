@@ -30,15 +30,17 @@ import PptEditor from './editors/PptEditorReveal.vue';
 import DocEditor from './editors/DocEditorTipTap.vue';
 import SheetEditor from './editors/SheetEditorLuckysheet.vue';
 import CanvasEditor from './editors/CanvasEditorFabric.vue';
+import FlowEditor from './editors/FlowEditorFabric.vue';
 
 const docTemplate = () => ({ kind: 'doc', text: '' });
 const sheetTemplate = () => ({ kind: 'sheet', sheets: [] });
 const canvasTemplate = () => ({ kind: 'canvas', json: null });
+const flowTemplate = () => ({ kind: 'flow', nodes: [], edges: [] });
 const pptTemplate = () => ({ kind: 'ppt', slides: [] });
 
 export default {
 	name: 'NoteEditor',
-	components: { PptEditor, DocEditor, SheetEditor, CanvasEditor },
+	components: { PptEditor, DocEditor, SheetEditor, CanvasEditor, FlowEditor },
 	props: {
 		note: { type: Object, required: true },
 		types: { type: Array, required: true }
@@ -57,10 +59,15 @@ export default {
 		note: {
 			deep: true,
 			handler(val) {
+				const normalized = this.normalizeContent(val.content, val.type_id);
+				const sameTitle = val.title === this.local.title;
+				const sameType = val.type_id === this.local.type_id;
+				const sameContent = JSON.stringify(normalized) === JSON.stringify(this.local.content);
+				if (sameTitle && sameType && sameContent) return; // 避免重复回写触发递归
 				this.local = {
 					title: val.title,
 					type_id: val.type_id,
-					content: this.normalizeContent(val.content, val.type_id)
+					content: normalized
 				};
 			}
 		},
@@ -77,12 +84,13 @@ export default {
 			switch (kind) {
 				case 'ppt': return PptEditor;
 				case 'sheet': return SheetEditor;
+				case 'flow': return FlowEditor;
 				case 'canvas': return CanvasEditor;
 				default: return DocEditor;
 			}
 		},
 		editorLabel() {
-			const map = { ppt: 'PPT 幻灯片', sheet: '表格', canvas: '画布 / 白板', doc: '文档' };
+			const map = { ppt: 'PPT 幻灯片', sheet: '表格', flow: '流程图', canvas: '画布 / 白板', doc: '文档' };
 			return map[this.detectKind(this.local.type_id)] || '文档';
 		}
 	},
@@ -102,6 +110,7 @@ export default {
 			const name = (type.name || '').toLowerCase();
 			if (name.includes('ppt') || name.includes('幻灯')) return 'ppt';
 			if (name.includes('表格') || name.includes('sheet') || name.includes('table') || name.includes('excel')) return 'sheet';
+			if (name.includes('流程') || name.includes('flow')) return 'flow';
 			if (name.includes('画布') || name.includes('canvas') || name.includes('white') || name.includes('绘图')) return 'canvas';
 			return 'doc';
 		},
@@ -114,6 +123,8 @@ export default {
 					return { ...pptTemplate(), ...safe, kind: 'ppt' };
 				case 'sheet':
 					return { ...sheetTemplate(), ...safe, kind: 'sheet' };
+				case 'flow':
+					return { ...flowTemplate(), ...safe, kind: 'flow' };
 				case 'canvas':
 					return { ...canvasTemplate(), ...safe, kind: 'canvas' };
 				default:
