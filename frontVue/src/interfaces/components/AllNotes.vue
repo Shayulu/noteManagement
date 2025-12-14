@@ -6,7 +6,7 @@
         <h3>所有笔记</h3>
       </div>
       <el-select v-model="typeId" placeholder="按类型筛选" @change="loadNotes" size="small" style="width:180px;">
-        <el-option label="全部" :value="null"></el-option>
+        <el-option label="全部" :value="''"></el-option>
         <el-option v-for="type in types" :key="type.id" :label="type.name" :value="type.id" />
       </el-select>
     </div>
@@ -21,8 +21,9 @@
           </el-button>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="140">
+      <el-table-column label="操作" width="200">
         <template #default="scope">
+          <el-button size="small" plain @click="goDetail(scope.row.id)">编辑</el-button>
           <el-button type="danger" size="small" plain @click="deleteNote(scope.row.id)">删除</el-button>
         </template>
       </el-table-column>
@@ -37,7 +38,7 @@ export default {
   data() {
     return {
       notes: [],
-      typeId: null, // 当前筛选类型
+      typeId: '', // 当前筛选类型
       types: []     // 笔记类型列表
     };
   },
@@ -55,11 +56,15 @@ export default {
       this.types = res.data;
     },
 
+    goDetail(id) {
+      this.$router.push(`/notes/${id}`);
+    },
+
     // 获取笔记列表，可按 typeId 筛选
     async loadNotes() {
       const token = localStorage.getItem('token');
       const res = await api.get('/notes', {
-        params: { typeId: this.typeId },
+        params: { typeId: this.typeId || null },
         headers: { Authorization: 'Bearer ' + token }
       });
       this.notes = res.data;

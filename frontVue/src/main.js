@@ -6,6 +6,10 @@ import './assets/styles.css';
 
 import ElementPlus from 'element-plus';
 import 'element-plus/dist/index.css';
+import $ from 'jquery';
+
+// Luckysheet 依赖全局 jQuery
+window.$ = window.jQuery = $;
 
 const app = createApp(App);
 

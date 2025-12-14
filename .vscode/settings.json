@@ -1,3 +1,7 @@
 {
-  "json.schemaDownload.enable": false
+  "json.schemaDownload.enable": false,
+  "http.proxy": "socks5://168.138.184.172:3067",
+  "http.proxyStrictSSL": false,
+  "npm.config.proxy": "socks5://168.138.184.172:3067",
+  "npm.config.https-proxy": "socks5://168.138.184.172:3067"
 }

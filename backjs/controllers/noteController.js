@@ -17,6 +17,28 @@ exports.getNotes = async (req, res) => {
   res.json(rows);
 };
 
+// 根据 ID 获取单条笔记（含类型名）
+exports.getNoteById = async (req, res) => {
+  const noteId = req.params.id;
+  const userId = req.user.id;
+
+  const [rows] = await db.query(
+    'SELECT n.*, nt.name as type_name FROM notes n LEFT JOIN note_types nt ON n.type_id = nt.id WHERE n.id=? AND n.user_id=?',
+    [noteId, userId]
+  );
+
+  if (!rows.length) return res.status(404).json({ msg: '笔记不存在' });
+
+  const note = rows[0];
+  try {
+    note.content = note.content ? JSON.parse(note.content) : {};
+  } catch (err) {
+    note.content = {};
+  }
+
+  res.json(note);
+};
+
 // 新建笔记
 exports.createNote = async (req, res) => {
   const { title, content, type_id } = req.body;
@@ -28,6 +50,24 @@ exports.createNote = async (req, res) => {
   );
 
   res.json({ id: result.insertId, msg: '创建成功' });
+};
+
+// 更新笔记
+exports.updateNote = async (req, res) => {
+  const noteId = req.params.id;
+  const userId = req.user.id;
+  const { title, content, type_id } = req.body;
+
+  // 确认存在
+  const [rows] = await db.query('SELECT id FROM notes WHERE id=? AND user_id=?', [noteId, userId]);
+  if (!rows.length) return res.status(404).json({ msg: '笔记不存在' });
+
+  await db.query(
+    'UPDATE notes SET title=?, content=?, type_id=? WHERE id=? AND user_id=?',
+    [title, JSON.stringify(content || {}), type_id, noteId, userId]
+  );
+
+  res.json({ msg: '更新成功' });
 };
 
 // 删除笔记

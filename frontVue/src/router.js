@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 import LoginView from './interfaces/LoginView.vue';
 import DashboardView from './interfaces/DashboardView.vue';
 import AdminView from './interfaces/AdminView.vue';
+import NoteDetailView from './interfaces/NoteDetailView.vue';
 
 const routes = [
   {
@@ -19,6 +20,12 @@ const routes = [
     path: '/admin',
     name: 'Admin',
     component: AdminView,
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/notes/:id',
+    name: 'NoteDetail',
+    component: NoteDetailView,
     meta: { requiresAuth: true }
   }
 ];
