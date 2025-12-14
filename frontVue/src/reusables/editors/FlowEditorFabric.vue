@@ -240,12 +240,14 @@ export default {
       });
     };
 
+    const calcHeight = () => Math.max(640, Math.min(960, window.innerHeight - 140));
+
     onMounted(() => {
       canvas.value = new fabric.Canvas(canvasRef.value, {
         backgroundColor: '#0b1222',
         selection: true
       });
-      canvas.value.setHeight(560);
+      canvas.value.setHeight(calcHeight());
       canvas.value.setWidth(canvasRef.value.parentElement.clientWidth);
       bindEvents();
       isHydrating.value = true;

@@ -34,7 +34,8 @@ export default {
         isDrawingMode: true,
         backgroundColor: BG_COLOR
       });
-      canvas.value.setHeight(480);
+      const h = calcHeight();
+      canvas.value.setHeight(h);
       canvas.value.setWidth(canvasRef.value.parentElement.clientWidth);
       applyBrush();
 
@@ -84,6 +85,11 @@ export default {
     });
 
     watch([stroke, width], applyBrush);
+
+    const calcHeight = () => {
+      const h = Math.max(620, Math.min(920, window.innerHeight - 160));
+      return h;
+    };
 
     return { canvasRef, stroke, width, mode, setMode, clearCanvas };
   }
