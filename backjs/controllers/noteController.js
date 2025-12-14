@@ -24,7 +24,7 @@ exports.getNotes = async (req, res) => {
   const userId = req.user.id; // auth 中间件解析 token 后挂在 req.user
   const typeId = req.query.typeId; // 可选筛选
 
-  let sql = 'SELECT n.*, nt.name as type_name FROM notes n LEFT JOIN note_types nt ON n.type_id = nt.id WHERE n.user_id=?';
+  let sql = 'SELECT n.id, n.title, n.description, n.type_id, n.is_favorite, n.created_at, n.updated_at, nt.name as type_name FROM notes n LEFT JOIN note_types nt ON n.type_id = nt.id WHERE n.user_id=?';
   const params = [userId];
 
   if (typeId) {
@@ -42,7 +42,7 @@ exports.getNoteById = async (req, res) => {
   const userId = req.user.id;
 
   const [rows] = await db.query(
-    'SELECT n.*, nt.name as type_name FROM notes n LEFT JOIN note_types nt ON n.type_id = nt.id WHERE n.id=? AND n.user_id=?',
+    'SELECT n.id, n.title, n.description, n.content, n.type_id, n.is_favorite, n.created_at, n.updated_at, nt.name as type_name FROM notes n LEFT JOIN note_types nt ON n.type_id = nt.id WHERE n.id=? AND n.user_id=?',
     [noteId, userId]
   );
 
@@ -56,12 +56,12 @@ exports.getNoteById = async (req, res) => {
 
 // 新建笔记
 exports.createNote = async (req, res) => {
-  const { title, content, type_id } = req.body;
+  const { title, description, content, type_id } = req.body;
   const userId = req.user.id;
 
   const [result] = await db.query(
-    'INSERT INTO notes (title, content, type_id, user_id) VALUES (?,?,?,?)',
-    [title, serializeContent(content), type_id, userId]
+    'INSERT INTO notes (title, description, content, type_id, user_id) VALUES (?,?,?,?,?)',
+    [title, description || null, serializeContent(content), type_id, userId]
   );
 
   res.json({ id: result.insertId, msg: '创建成功' });
@@ -71,15 +71,15 @@ exports.createNote = async (req, res) => {
 exports.updateNote = async (req, res) => {
   const noteId = req.params.id;
   const userId = req.user.id;
-  const { title, content, type_id } = req.body;
+  const { title, description, content, type_id } = req.body;
 
   // 确认存在
   const [rows] = await db.query('SELECT id FROM notes WHERE id=? AND user_id=?', [noteId, userId]);
   if (!rows.length) return res.status(404).json({ msg: '笔记不存在' });
 
   await db.query(
-    'UPDATE notes SET title=?, content=?, type_id=? WHERE id=? AND user_id=?',
-    [title, serializeContent(content), type_id, noteId, userId]
+    'UPDATE notes SET title=?, description=?, content=?, type_id=? WHERE id=? AND user_id=?',
+    [title, description || null, serializeContent(content), type_id, noteId, userId]
   );
 
   res.json({ msg: '更新成功' });

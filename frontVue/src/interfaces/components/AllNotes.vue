@@ -5,14 +5,23 @@
         <p class="eyebrow">笔记列表</p>
         <h3>所有笔记</h3>
       </div>
-      <el-select v-model="typeId" placeholder="按类型筛选" @change="loadNotes" size="small" style="width:180px;">
-        <el-option label="全部" :value="''"></el-option>
-        <el-option v-for="type in types" :key="type.id" :label="type.name" :value="type.id" />
+      <el-select
+        v-model="typeId"
+        placeholder="按类型筛选"
+        @change="onTypeChange"
+        @clear="handleClear"
+        clearable
+        size="small"
+        style="width:180px;"
+      >
+        <el-option label="全部" value=""></el-option>
+        <el-option v-for="type in types" :key="type.id" :label="type.name" :value="String(type.id)" />
       </el-select>
     </div>
 
     <el-table :data="notes" style="width:100%">
       <el-table-column prop="title" label="标题" />
+      <el-table-column prop="description" label="描述" width="200" show-overflow-tooltip />
       <el-table-column prop="type_name" label="类型" width="160" />
       <el-table-column label="收藏" width="140">
         <template #default="scope">
@@ -63,11 +72,25 @@ export default {
     // 获取笔记列表，可按 typeId 筛选
     async loadNotes() {
       const token = localStorage.getItem('token');
+      const params = {};
+      if (this.typeId !== '' && this.typeId !== null && this.typeId !== undefined) {
+        params.typeId = Number(this.typeId);
+      }
+
       const res = await api.get('/notes', {
-        params: { typeId: this.typeId || null },
+        params,
         headers: { Authorization: 'Bearer ' + token }
       });
       this.notes = res.data;
+    },
+
+    onTypeChange() {
+      this.loadNotes();
+    },
+
+    handleClear() {
+      this.typeId = '';
+      this.loadNotes();
     },
 
     // 收藏/取消收藏

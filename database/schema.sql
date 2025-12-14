@@ -1,3 +1,5 @@
+-- 说明：本脚本基于 MySQL 8 语法，MySQL 5.7 也可运行；不要在 SQL Server 上执行。
+
 -- 初始化数据库与表结构，确保笔记数据可持久化
 CREATE DATABASE IF NOT EXISTS notemanagement
 	DEFAULT CHARACTER SET utf8mb4
@@ -13,12 +15,14 @@ CREATE TABLE IF NOT EXISTS users (
 	email VARCHAR(120),
 	role ENUM('user','admin') DEFAULT 'user',
 	granted_by INT NULL,
-	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+	CONSTRAINT fk_granted_by_user FOREIGN KEY (granted_by)
+		REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE
 );
 
-ALTER TABLE users
-	ADD COLUMN IF NOT EXISTS granted_by INT NULL,
-	ADD CONSTRAINT fk_granted_by_user FOREIGN KEY (granted_by) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE;
+-- 若已存在 users 表且缺少 granted_by，可执行（低版本不支持 IF NOT EXISTS）：
+-- ALTER TABLE users ADD COLUMN granted_by INT NULL;
+-- ALTER TABLE users ADD CONSTRAINT fk_granted_by_user FOREIGN KEY (granted_by) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- 笔记类型表：用于分类
 CREATE TABLE IF NOT EXISTS note_types (
@@ -31,7 +35,8 @@ CREATE TABLE IF NOT EXISTS note_types (
 CREATE TABLE IF NOT EXISTS notes (
 	id INT AUTO_INCREMENT PRIMARY KEY,
 	title VARCHAR(200) NOT NULL,
-	content LONGTEXT,
+	description VARCHAR(500) DEFAULT NULL,
+	content JSON,
 	type_id INT,
 	user_id INT NOT NULL,
 	is_favorite TINYINT(1) DEFAULT 0,
@@ -45,7 +50,7 @@ CREATE TABLE IF NOT EXISTS notes (
 
 -- 预置几个类型，重复执行不会报错
 INSERT INTO note_types (name)
-VALUES ('文档'), ('表格'), ('PPT'), ('画布')
+VALUES ('文档'), ('表格'), ('PPT'), ('画布'), ('流程图'), ('混合')
 ON DUPLICATE KEY UPDATE name = VALUES(name);
 
 -- 可选：手动插入一个管理员账户（密码需为 bcrypt 哈希）

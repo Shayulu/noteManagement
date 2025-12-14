@@ -18,12 +18,12 @@
         </el-form-item>
       </div>
 
-      <el-form-item label="内容">
+      <el-form-item label="描述">
         <el-input
           type="textarea"
-          :rows="4"
-          v-model="form.contentText"
-          placeholder="请输入内容（支持文本保存）"
+          :rows="3"
+          v-model="form.description"
+          placeholder="请输入描述"
         />
       </el-form-item>
 
@@ -51,7 +51,7 @@ export default {
       form: {
         title: '',
         type_id: null,
-        contentText: ''
+        description: ''
       },
       types: []
     };
@@ -73,12 +73,6 @@ export default {
         return;
       }
 
-      // 构造 content JSON，前端占位
-      const content = {
-        text: this.form.contentText || '',
-        createdAt: new Date().toISOString()
-      };
-
       const token = localStorage.getItem('token');
       try {
         await api.post(
@@ -86,7 +80,8 @@ export default {
           {
             title: this.form.title,
             type_id: this.form.type_id,
-            content: content
+            description: this.form.description,
+            content: { kind: 'doc', text: '' }
           },
           { headers: { Authorization: 'Bearer ' + token } }
         );
@@ -103,7 +98,7 @@ export default {
     resetForm() {
       this.form.title = '';
       this.form.type_id = null;
-      this.form.contentText = '';
+      this.form.description = '';
     }
   }
 };

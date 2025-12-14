@@ -21,8 +21,8 @@
             <div class="section-title">分类筛选</div>
             <el-button type="primary" link size="small" @click="clearFilter">重置</el-button>
           </div>
-          <el-menu :default-active="String(selectedTypeId)" @select="onTypeSelect" class="menu-block">
-            <el-menu-item :index="null">
+          <el-menu :default-active="selectedTypeId" @select="onTypeSelect" class="menu-block">
+            <el-menu-item index="">
               <el-icon><House /></el-icon>
               全部笔记
             </el-menu-item>
@@ -75,7 +75,7 @@ export default {
   data() {
     return {
       types: [],
-      selectedTypeId: null
+      selectedTypeId: ''
     };
   },
   async created() {
@@ -98,9 +98,13 @@ export default {
 
     // 选择类型
     onTypeSelect(index) {
-      this.selectedTypeId = index ? Number(index) : null;
-      // 调用 AllNotes 组件刷新列表
-      this.$refs.allNotes.typeId = this.selectedTypeId;
+      if (index === null || index === undefined || index === '' || index === 'null') {
+        this.selectedTypeId = '';
+        this.$refs.allNotes.typeId = '';
+      } else {
+        this.selectedTypeId = String(index);
+        this.$refs.allNotes.typeId = String(index);
+      }
       this.$refs.allNotes.loadNotes();
     },
 
@@ -125,7 +129,7 @@ export default {
   computed: {
     selectedTypeName() {
       if (!this.selectedTypeId) return '全部';
-      const match = this.types.find(t => t.id === this.selectedTypeId);
+      const match = this.types.find(t => String(t.id) === this.selectedTypeId);
       return match ? match.name : '全部';
     }
   }
