@@ -41,6 +41,10 @@
           </el-form-item>
         </el-form>
         <p class="muted helper">首次登录请使用管理员创建的账号。</p>
+        <div class="switch-link">
+          <span class="muted">还没有账号？</span>
+          <router-link to="/register">去注册</router-link>
+        </div>
       </section>
     </div>
   </div>
@@ -74,7 +78,11 @@ export default {
         localStorage.setItem('token', res.data.token);
         localStorage.setItem('role', res.data.role);
         this.$message.success('登录成功');
-        this.$router.push('/dashboard'); // 跳转到笔记界面
+        if (res.data.role === 'admin') {
+          this.$router.push('/admin');
+        } else {
+          this.$router.push('/dashboard');
+        }
       } catch (err) {
         this.$message.error(err.response?.data?.msg || '登录失败');
       }
@@ -145,6 +153,13 @@ h2 { margin: 0; }
 }
 
 .helper { margin-top: 8px; }
+
+.switch-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
 
 @media (max-width: 960px) {
   .login-shell { padding: 24px; }

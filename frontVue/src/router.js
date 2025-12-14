@@ -3,12 +3,18 @@ import LoginView from './interfaces/LoginView.vue';
 import DashboardView from './interfaces/DashboardView.vue';
 import AdminView from './interfaces/AdminView.vue';
 import NoteDetailView from './interfaces/NoteDetailView.vue';
+import RegisterView from './interfaces/RegisterView.vue';
 
 const routes = [
   {
     path: '/',
     name: 'Login',
     component: LoginView
+  },
+  {
+    path: '/register',
+    name: 'Register',
+    component: RegisterView
   },
   {
     path: '/dashboard',
@@ -20,7 +26,7 @@ const routes = [
     path: '/admin',
     name: 'Admin',
     component: AdminView,
-    meta: { requiresAuth: true }
+    meta: { requiresAuth: true, requiresAdmin: true }
   },
   {
     path: '/notes/:id',
@@ -38,11 +44,19 @@ const router = createRouter({
 // 路由守卫
 router.beforeEach((to, from, next) => {
   const token = localStorage.getItem('token');
+  const role = localStorage.getItem('role');
+
   if (to.meta.requiresAuth && !token) {
-    next('/'); // 未登录跳转到登录页
-  } else {
-    next();
+    next('/');
+    return;
   }
+
+  if (to.meta.requiresAdmin && role !== 'admin') {
+    next('/dashboard');
+    return;
+  }
+
+  next();
 });
 
 export default router;
