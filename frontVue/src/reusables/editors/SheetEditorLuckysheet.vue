@@ -13,6 +13,8 @@ import { onMounted, onBeforeUnmount, ref, nextTick } from 'vue';
 import $ from 'jquery';
 // 先设置全局，再按需 require luckysheet，确保其拿到 $。
 window.$ = window.jQuery = $;
+// luckysheet 依赖 jquery-mousewheel 扩展滚轮事件
+require('jquery-mousewheel');
 // 按需 require 以确保初始化阶段能拿到全局 $
 const luckysheet = require('luckysheet');
 import 'luckysheet/dist/plugins/css/pluginsCss.css';
@@ -33,19 +35,28 @@ export default {
     const sheetRef = ref(null);
 
     const init = () => {
-      const data = props.modelValue?.sheets || [
-        {
-          name: 'Sheet1',
-          color: '#2ec7c9',
-          status: 1,
-          order: 0,
-          data: [
-            [{ v: '字段' }, { v: '说明' }],
-            [{ v: '标题' }, { v: '' }],
-            [{ v: '负责人' }, { v: '' }]
-          ]
-        }
-      ];
+      const fallbackSheet = {
+        name: 'Sheet1',
+        color: '#2ec7c9',
+        status: 1,
+        order: 0,
+        row: 50,
+        column: 26,
+        data: [
+          [{ v: '字段' }, { v: '说明' }],
+          [{ v: '标题' }, { v: '' }],
+          [{ v: '负责人' }, { v: '' }]
+        ]
+      };
+
+      // luckysheet 在 create 时要求至少存在一个 sheet，否则内部统计对象为 undefined
+      const data = Array.isArray(props.modelValue?.sheets) && props.modelValue.sheets.length
+        ? props.modelValue.sheets
+        : [fallbackSheet];
+
+      // 清理容器避免重复渲染遗留
+      const el = document.getElementById(containerId);
+      if (el) el.innerHTML = '';
 
       luckysheet.create({
         container: containerId,
