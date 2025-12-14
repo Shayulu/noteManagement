@@ -120,8 +120,9 @@ export default {
       edges.push(edge);
       canvas.value.add(line);
       canvas.value.add(arrow);
-      canvas.value.sendToBack(line);
-      canvas.value.sendToBack(arrow);
+      // 将连线尽量置于较低层，使用对象自身的 moveTo 以适配 fabric v6
+      if (typeof line.moveTo === 'function') line.moveTo(0);
+      if (typeof arrow.moveTo === 'function') arrow.moveTo(1);
       canvas.value.requestRenderAll();
       emitModel();
     };
@@ -241,6 +242,11 @@ export default {
     };
 
     const calcHeight = () => Math.max(640, Math.min(960, window.innerHeight - 140));
+    const calcWidth = () => {
+      const parent = canvasRef.value?.parentElement;
+      const base = parent ? parent.clientWidth : 1200;
+      return Math.max(base, 1300);
+    };
 
     onMounted(() => {
       canvas.value = new fabric.Canvas(canvasRef.value, {
@@ -248,7 +254,7 @@ export default {
         selection: true
       });
       canvas.value.setHeight(calcHeight());
-      canvas.value.setWidth(canvasRef.value.parentElement.clientWidth);
+      canvas.value.setWidth(calcWidth());
       bindEvents();
       isHydrating.value = true;
       hydrate();

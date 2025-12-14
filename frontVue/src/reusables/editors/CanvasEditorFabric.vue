@@ -36,7 +36,7 @@ export default {
       });
       const h = calcHeight();
       canvas.value.setHeight(h);
-      canvas.value.setWidth(canvasRef.value.parentElement.clientWidth);
+      canvas.value.setWidth(calcWidth());
       applyBrush();
 
       if (props.modelValue?.json) {
@@ -89,6 +89,12 @@ export default {
     const calcHeight = () => {
       const h = Math.max(620, Math.min(920, window.innerHeight - 160));
       return h;
+    };
+
+    const calcWidth = () => {
+      const parent = canvasRef.value?.parentElement;
+      const base = parent ? parent.clientWidth : 1200;
+      return Math.max(base, 1200);
     };
 
     return { canvasRef, stroke, width, mode, setMode, clearCanvas };

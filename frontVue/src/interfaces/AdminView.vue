@@ -26,13 +26,48 @@
         <el-main class="main-area">
           <div class="glass-card" v-if="activeMenu==='users'" style="padding:18px;">
             <div class="section-title" style="margin-bottom:14px;">用户管理</div>
+            <el-form :inline="true" :model="newUser" class="user-form" @submit.prevent>
+              <el-form-item>
+                <el-input v-model="newUser.username" placeholder="用户名" clearable />
+              </el-form-item>
+              <el-form-item>
+                <el-input v-model="newUser.email" placeholder="邮箱(可选)" clearable />
+              </el-form-item>
+              <el-form-item>
+                <el-input v-model="newUser.password" type="password" placeholder="密码" show-password />
+              </el-form-item>
+              <el-form-item>
+                <el-select v-model="newUser.role" placeholder="角色" style="width:120px;">
+                  <el-option label="管理员" value="admin" />
+                  <el-option label="普通用户" value="user" />
+                </el-select>
+              </el-form-item>
+              <el-form-item>
+                <el-button type="primary" @click="createUser">创建用户</el-button>
+              </el-form-item>
+            </el-form>
+
             <el-table :data="users" style="width:100%">
               <el-table-column prop="username" label="用户名" />
               <el-table-column prop="email" label="邮箱" />
               <el-table-column prop="role" label="角色" />
-              <el-table-column label="操作" width="120">
+              <el-table-column label="操作" width="320">
                 <template #default="scope">
-                  <el-button type="danger" size="small" @click="deleteUser(scope.row.id)">删除</el-button>
+                  <el-space>
+                    <el-button
+                      v-if="scope.row.role !== 'admin'"
+                      type="primary"
+                      size="small"
+                      @click="promote(scope.row.id)"
+                    >设为管理员</el-button>
+                    <el-button
+                      v-else
+                      type="warning"
+                      size="small"
+                      @click="demote(scope.row.id)"
+                    >撤销管理员</el-button>
+                    <el-button type="danger" size="small" @click="deleteUser(scope.row.id)">删除</el-button>
+                  </el-space>
                 </template>
               </el-table-column>
             </el-table>
@@ -76,7 +111,8 @@ export default {
       activeMenu: 'users',
       users: [],
       types: [],
-      newType: { name: '' }
+      newType: { name: '' },
+      newUser: { username: '', email: '', password: '', role: 'admin' }
     };
   },
   async created() {
@@ -101,6 +137,23 @@ export default {
         this.users = res.data;
       } catch (err) {
         this.$message.error('获取用户列表失败');
+      }
+    },
+
+    // 创建用户/管理员
+    async createUser() {
+      if (!this.newUser.username || !this.newUser.password) {
+        this.$message.warning('用户名和密码不能为空');
+        return;
+      }
+      const token = localStorage.getItem('token');
+      try {
+        await api.post('/users', this.newUser, { headers: { Authorization: 'Bearer ' + token } });
+        this.$message.success('创建成功');
+        this.newUser = { username: '', email: '', password: '', role: 'admin' };
+        this.loadUsers();
+      } catch (err) {
+        this.$message.error(err.response?.data?.msg || '创建失败');
       }
     },
 
@@ -161,6 +214,30 @@ export default {
       localStorage.removeItem('token');
       localStorage.removeItem('role');
       this.$router.push('/');
+    },
+
+    // 设为管理员
+    async promote(id) {
+      const token = localStorage.getItem('token');
+      try {
+        await api.patch(`/users/${id}/role`, { role: 'admin' }, { headers: { Authorization: 'Bearer ' + token } });
+        this.$message.success('已设为管理员');
+        this.loadUsers();
+      } catch (err) {
+        this.$message.error(err.response?.data?.msg || '操作失败');
+      }
+    },
+
+    // 撤销管理员（设为普通用户）
+    async demote(id) {
+      const token = localStorage.getItem('token');
+      try {
+        await api.patch(`/users/${id}/role`, { role: 'user' }, { headers: { Authorization: 'Bearer ' + token } });
+        this.$message.success('已撤销管理员');
+        this.loadUsers();
+      } catch (err) {
+        this.$message.error(err.response?.data?.msg || '操作失败');
+      }
     }
   }
 };
@@ -213,6 +290,7 @@ export default {
 }
 
 .type-form { margin-bottom: 10px; }
+.user-form { margin-bottom: 12px; }
 
 @media (max-width: 960px) {
   .main-area { padding: 16px; }
