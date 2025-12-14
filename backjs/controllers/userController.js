@@ -47,10 +47,17 @@ exports.deleteUser = async (req, res) => {
 	}
 
 	try {
-		const [rows] = await db.query('SELECT role FROM users WHERE id=?', [id]);
-		if (!rows.length) return res.status(404).json({ msg: '用户不存在' });
+		const [[target]] = await db.query('SELECT id, username, role FROM users WHERE id=?', [id]);
+		if (!target) return res.status(404).json({ msg: '用户不存在' });
+		const [[requester]] = await db.query('SELECT id, username, role FROM users WHERE id=?', [requesterId]);
 
-		if (rows[0].role === 'admin') {
+		// 最高管理员 test 不能被删除
+		if (target.username === 'test') {
+			return res.status(403).json({ msg: '禁止删除最高管理员 test' });
+		}
+
+		// 非 test 管理员不能删除任何管理员账号
+		if (target.role === 'admin' && requester?.username !== 'test') {
 			return res.status(403).json({ msg: '禁止删除管理员账号' });
 		}
 
@@ -74,11 +81,36 @@ exports.updateRole = async (req, res) => {
 		return res.status(400).json({ msg: '不能修改自己的角色' });
 	}
 	try {
-		const [rows] = await db.query('SELECT role FROM users WHERE id=?', [id]);
-		if (!rows.length) return res.status(404).json({ msg: '用户不存在' });
+		// 查询目标用户与当前操作者信息
+		const [[target]] = await db.query('SELECT id, username, role, granted_by FROM users WHERE id=?', [id]);
+		if (!target) return res.status(404).json({ msg: '用户不存在' });
 
-		await db.query('UPDATE users SET role=? WHERE id=?', [role, id]);
-		res.json({ msg: '角色已更新', role });
+		const [[requester]] = await db.query('SELECT id, username, role FROM users WHERE id=?', [req.user.id]);
+
+		// 保护最高管理员 test：任何人不可撤销/更改其角色
+		if (target.username === 'test') {
+			return res.status(403).json({ msg: '禁止修改最高管理员 test 的角色' });
+		}
+
+		const isSuperAdmin = requester?.username === 'test';
+
+		if (role === 'admin') {
+			await db.query('UPDATE users SET role="admin", granted_by=? WHERE id=?', [req.user.id, id]);
+			return res.json({ msg: '角色已更新', role });
+		}
+
+		// role === 'user'，撤销管理员
+		if (target.role !== 'admin') {
+			return res.status(400).json({ msg: '目标用户不是管理员' });
+		}
+
+		const canDemote = isSuperAdmin || target.granted_by === req.user.id;
+		if (!canDemote) {
+			return res.status(403).json({ msg: '无权撤销该管理员' });
+		}
+
+		await db.query('UPDATE users SET role="user", granted_by=NULL WHERE id=?', [id]);
+		res.json({ msg: '角色已更新', role: 'user' });
 	} catch (err) {
 		console.error(err);
 		res.status(500).json({ msg: '更新失败' });

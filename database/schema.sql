@@ -12,8 +12,13 @@ CREATE TABLE IF NOT EXISTS users (
 	password VARCHAR(255) NOT NULL,
 	email VARCHAR(120),
 	role ENUM('user','admin') DEFAULT 'user',
+	granted_by INT NULL,
 	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE users
+	ADD COLUMN IF NOT EXISTS granted_by INT NULL,
+	ADD CONSTRAINT fk_granted_by_user FOREIGN KEY (granted_by) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- 笔记类型表：用于分类
 CREATE TABLE IF NOT EXISTS note_types (
