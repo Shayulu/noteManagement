@@ -62,6 +62,7 @@ export default {
     const deck = ref(null);
     const slides = ref(normalize(props.modelValue?.slides));
     const active = ref(0);
+    const ready = ref(false); // Reveal 初始化完成后再同步
 
     const current = computed(() => slides.value[active.value] || null);
 
@@ -78,12 +79,27 @@ export default {
       }
     });
 
+    const syncReveal = () => {
+      if (!ready.value) return; // 避免初始化前触发
+      nextTick(() => {
+        if (!deck.value) return;
+        try {
+          deck.value.sync();
+          deck.value.layout();
+          const target = Math.min(active.value, slides.value.length - 1);
+          deck.value.slide(target < 0 ? 0 : target, 0);
+        } catch (err) {
+          console.warn('reveal sync failed', err);
+        }
+      });
+    };
+
     const syncModel = () => {
       emit('update:modelValue', {
         kind: 'ppt',
         slides: slides.value
       });
-      nextTick(() => deck.value && deck.value.sync());
+      syncReveal();
     };
 
     const addSlide = () => {
@@ -101,8 +117,7 @@ export default {
 
     const initReveal = () => {
       if (deck.value) {
-        deck.value.initialize();
-        deck.value.sync();
+        syncReveal();
         return;
       }
       deck.value = new Reveal(revealRef.value, {
@@ -110,6 +125,10 @@ export default {
         controls: true,
         progress: true,
         slideNumber: true
+      });
+      deck.value.on('ready', () => {
+        ready.value = true;
+        syncReveal();
       });
       deck.value.initialize();
     };
@@ -128,7 +147,7 @@ export default {
       () => props.modelValue,
       val => {
         slides.value = normalize(val?.slides);
-        nextTick(() => deck.value && deck.value.sync());
+        syncReveal();
       },
       { deep: true }
     );
@@ -138,7 +157,11 @@ export default {
     });
 
     onBeforeUnmount(() => {
-      deck.value?.destroy();
+      try {
+        deck.value?.destroy();
+      } catch (err) {
+        // Swallow teardown errors to avoid runtime crash during navigation
+      }
     });
 
     return { revealRef, slides, active, current, bulletsText, addSlide, removeSlide, updateTitle, updateBullets };

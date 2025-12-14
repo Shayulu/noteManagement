@@ -1,5 +1,24 @@
 const db = require('../config/db');
 
+const safeParseContent = value => {
+  if (!value) return {};
+  if (typeof value === 'object') return value; // mysql2 JSON 列已解析
+  try {
+    return JSON.parse(value);
+  } catch (err) {
+    return {};
+  }
+};
+
+const serializeContent = value => {
+  if (typeof value === 'string') return value;
+  try {
+    return JSON.stringify(value || {});
+  } catch (err) {
+    return '{}';
+  }
+};
+
 // 获取当前用户笔记列表，可按类型筛选
 exports.getNotes = async (req, res) => {
   const userId = req.user.id; // auth 中间件解析 token 后挂在 req.user
@@ -30,11 +49,7 @@ exports.getNoteById = async (req, res) => {
   if (!rows.length) return res.status(404).json({ msg: '笔记不存在' });
 
   const note = rows[0];
-  try {
-    note.content = note.content ? JSON.parse(note.content) : {};
-  } catch (err) {
-    note.content = {};
-  }
+  note.content = safeParseContent(note.content);
 
   res.json(note);
 };
@@ -46,7 +61,7 @@ exports.createNote = async (req, res) => {
 
   const [result] = await db.query(
     'INSERT INTO notes (title, content, type_id, user_id) VALUES (?,?,?,?)',
-    [title, JSON.stringify(content), type_id, userId]
+    [title, serializeContent(content), type_id, userId]
   );
 
   res.json({ id: result.insertId, msg: '创建成功' });
@@ -64,7 +79,7 @@ exports.updateNote = async (req, res) => {
 
   await db.query(
     'UPDATE notes SET title=?, content=?, type_id=? WHERE id=? AND user_id=?',
-    [title, JSON.stringify(content || {}), type_id, noteId, userId]
+    [title, serializeContent(content), type_id, noteId, userId]
   );
 
   res.json({ msg: '更新成功' });
