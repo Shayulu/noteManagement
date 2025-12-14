@@ -1,6 +1,8 @@
 <template>
   <div class="sheet-wrap">
     <div class="sheet-toolbar">
+      <el-button size="small" @click="addRow">新增行</el-button>
+      <el-button size="small" @click="addCol">新增列</el-button>
       <el-button size="small" @click="syncToModel">同步到笔记</el-button>
       <span class="muted">（编辑后点击同步即可保存当前表格状态）</span>
     </div>
@@ -112,6 +114,34 @@ export default {
       emit('update:modelValue', { kind: 'sheet', sheets });
     };
 
+    const activeSheetIndex = () => {
+      const current = luckysheet?.getluckysheetfile()?.findIndex(s => s.status === 1);
+      if (current !== -1) return current;
+      return 0;
+    };
+
+    const addRow = () => {
+      try {
+        const idx = activeSheetIndex();
+        const file = luckysheet.getluckysheetfile()[idx];
+        const rowCount = file?.data?.length || file?.row || 0;
+        luckysheet.insertRow(rowCount, 1, idx);
+      } catch (err) {
+        console.warn('addRow failed', err);
+      }
+    };
+
+    const addCol = () => {
+      try {
+        const idx = activeSheetIndex();
+        const file = luckysheet.getluckysheetfile()[idx];
+        const colCount = (file?.data && file.data[0]?.length) || file?.column || 0;
+        luckysheet.insertColumn(colCount, 1, idx);
+      } catch (err) {
+        console.warn('addCol failed', err);
+      }
+    };
+
     onMounted(() => {
       nextTick(() => {
         init();
@@ -126,7 +156,7 @@ export default {
       detachListeners?.();
     });
 
-    return { containerId, syncToModel };
+    return { containerId, syncToModel, addRow, addCol };
   }
 };
 </script>

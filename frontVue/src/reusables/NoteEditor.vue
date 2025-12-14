@@ -31,16 +31,26 @@ import DocEditor from './editors/DocEditorTipTap.vue';
 import SheetEditor from './editors/SheetEditorLuckysheet.vue';
 import CanvasEditor from './editors/CanvasEditorFabric.vue';
 import FlowEditor from './editors/FlowEditorFabric.vue';
+import MixedEditor from './editors/MixedEditor.vue';
 
 const docTemplate = () => ({ kind: 'doc', text: '' });
 const sheetTemplate = () => ({ kind: 'sheet', sheets: [] });
 const canvasTemplate = () => ({ kind: 'canvas', json: null });
 const flowTemplate = () => ({ kind: 'flow', nodes: [], edges: [] });
 const pptTemplate = () => ({ kind: 'ppt', slides: [] });
+const mixedTemplate = () => ({
+	kind: 'mixed',
+	active: 'doc',
+	doc: docTemplate(),
+	sheet: sheetTemplate(),
+	canvas: canvasTemplate(),
+	flow: flowTemplate(),
+	ppt: pptTemplate()
+});
 
 export default {
 	name: 'NoteEditor',
-	components: { PptEditor, DocEditor, SheetEditor, CanvasEditor, FlowEditor },
+	components: { PptEditor, DocEditor, SheetEditor, CanvasEditor, FlowEditor, MixedEditor },
 	props: {
 		note: { type: Object, required: true },
 		types: { type: Array, required: true }
@@ -82,6 +92,7 @@ export default {
 		currentEditor() {
 			const kind = this.detectKind(this.local.type_id);
 			switch (kind) {
+				case 'mixed': return MixedEditor;
 				case 'ppt': return PptEditor;
 				case 'sheet': return SheetEditor;
 				case 'flow': return FlowEditor;
@@ -90,7 +101,7 @@ export default {
 			}
 		},
 		editorLabel() {
-			const map = { ppt: 'PPT 幻灯片', sheet: '表格', flow: '流程图', canvas: '画布 / 白板', doc: '文档' };
+			const map = { ppt: 'PPT 幻灯片', sheet: '表格', flow: '流程图', canvas: '画布 / 白板', mixed: '混合（多编辑器）', doc: '文档' };
 			return map[this.detectKind(this.local.type_id)] || '文档';
 		}
 	},
@@ -108,6 +119,7 @@ export default {
 			const type = this.types.find(t => t.id === typeId);
 			if (!type) return 'doc';
 			const name = (type.name || '').toLowerCase();
+			if (name.includes('混合') || name.includes('mix')) return 'mixed';
 			if (name.includes('ppt') || name.includes('幻灯')) return 'ppt';
 			if (name.includes('表格') || name.includes('sheet') || name.includes('table') || name.includes('excel')) return 'sheet';
 			if (name.includes('流程') || name.includes('flow')) return 'flow';
@@ -119,6 +131,18 @@ export default {
 			const kind = this.detectKind(typeId);
 			const safe = content && typeof content === 'object' ? content : {};
 			switch (kind) {
+				case 'mixed':
+					return {
+						...mixedTemplate(),
+						...safe,
+						kind: 'mixed',
+						doc: { ...docTemplate(), ...(safe.doc || {}) },
+						sheet: { ...sheetTemplate(), ...(safe.sheet || {}) },
+						canvas: { ...canvasTemplate(), ...(safe.canvas || {}) },
+						flow: { ...flowTemplate(), ...(safe.flow || {}) },
+						ppt: { ...pptTemplate(), ...(safe.ppt || {}) },
+						active: safe.active || 'doc'
+					};
 				case 'ppt':
 					return { ...pptTemplate(), ...safe, kind: 'ppt' };
 				case 'sheet':
