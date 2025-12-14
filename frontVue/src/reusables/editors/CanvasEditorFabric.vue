@@ -24,6 +24,7 @@ export default {
   setup(props, { emit }) {
     const canvasRef = ref(null);
     const canvas = ref(null);
+    const BG_COLOR = '#0b1222';
     const stroke = ref(props.modelValue?.stroke || '#4cc9f0');
     const width = ref(props.modelValue?.width || 4);
     const mode = ref('draw');
@@ -31,7 +32,7 @@ export default {
     const init = () => {
       canvas.value = new fabric.Canvas(canvasRef.value, {
         isDrawingMode: true,
-        backgroundColor: '#0b1222'
+        backgroundColor: BG_COLOR
       });
       canvas.value.setHeight(480);
       canvas.value.setWidth(canvasRef.value.parentElement.clientWidth);
@@ -50,8 +51,12 @@ export default {
 
     const applyBrush = () => {
       if (!canvas.value) return;
+      if (!canvas.value.freeDrawingBrush) {
+        // Fabric v5 may not create a default brush until the first draw; ensure it exists.
+        canvas.value.freeDrawingBrush = new fabric.PencilBrush(canvas.value);
+      }
       const brush = canvas.value.freeDrawingBrush;
-      brush.color = mode.value === 'erase' ? '#0b1222' : stroke.value;
+      brush.color = mode.value === 'erase' ? BG_COLOR : stroke.value;
       brush.width = width.value;
     };
 
@@ -67,7 +72,9 @@ export default {
 
     const clearCanvas = () => {
       canvas.value.clear();
-      canvas.value.setBackgroundColor('#0b1222', canvas.value.renderAll.bind(canvas.value));
+      canvas.value.set('backgroundColor', BG_COLOR);
+      canvas.value.renderAll();
+      applyBrush();
       sync();
     };
 
