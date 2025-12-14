@@ -33,6 +33,39 @@ export default {
   setup(props, { emit }) {
     const containerId = 'luckysheet-' + Math.random().toString(36).slice(2, 8);
     const sheetRef = ref(null);
+    let detachListeners = null;
+    let guardTimer = null;
+    let guardActive = false;
+    const lastScroll = { x: 0, y: 0 };
+
+    // 在 Luckysheet 触发点击/聚焦后的短时间内，如果窗口被强制滚到顶部，则立即拉回原位置
+    const armScrollGuard = () => {
+      lastScroll.x = window.scrollX;
+      lastScroll.y = window.scrollY;
+      guardActive = true;
+      clearTimeout(guardTimer);
+      guardTimer = setTimeout(() => { guardActive = false; }, 800);
+    };
+
+    const handleWindowScroll = () => {
+      if (!guardActive) return;
+      if (window.scrollY < lastScroll.y - 4) {
+        window.scrollTo(lastScroll.x, lastScroll.y);
+      }
+    };
+
+    const bindScrollLock = () => {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const events = ['mousedown', 'touchstart', 'focusin'];
+      events.forEach(evt => el.addEventListener(evt, armScrollGuard, { passive: true, capture: true }));
+      window.addEventListener('scroll', handleWindowScroll, { passive: true });
+      detachListeners = () => {
+        events.forEach(evt => el.removeEventListener(evt, armScrollGuard, { capture: true }));
+        window.removeEventListener('scroll', handleWindowScroll);
+        clearTimeout(guardTimer);
+      };
+    };
 
     const init = () => {
       const fallbackSheet = {
@@ -69,6 +102,9 @@ export default {
           }
         }
       });
+
+      // 初始化时也确保页面位置不被重置
+      armScrollGuard();
     };
 
     const syncToModel = () => {
@@ -77,13 +113,17 @@ export default {
     };
 
     onMounted(() => {
-      nextTick(init);
+      nextTick(() => {
+        init();
+        bindScrollLock();
+      });
     });
 
     onBeforeUnmount(() => {
       // luckysheet 没有 destroy，简单清空容器
       const el = document.getElementById(containerId);
       if (el) el.innerHTML = '';
+      detachListeners?.();
     });
 
     return { containerId, syncToModel };
