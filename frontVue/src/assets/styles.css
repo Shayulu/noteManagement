@@ -1,0 +1,155 @@
+/* 设计令牌 */
+:root {
+  --bg-gradient: linear-gradient(135deg, #0f172a, #1e293b);
+  --card: #0b1222;
+  --muted: #8da2c0;
+  --primary: #4cc9f0;
+  --primary-strong: #22b8d8;
+  --accent: #7c3aed;
+  --success: #20c997;
+  --danger: #ef476f;
+  --border: rgba(255, 255, 255, 0.08);
+  --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  --radius-lg: 16px;
+  --radius-sm: 10px;
+}
+
+/* 全局字体和背景 */
+* { box-sizing: border-box; }
+body {
+  font-family: 'Manrope', 'Segoe UI', 'PingFang SC', sans-serif;
+  background: var(--bg-gradient);
+  color: #e6ecf5;
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+}
+
+a { color: var(--primary); text-decoration: none; }
+
+.page-shell {
+  min-height: 100vh;
+  background: radial-gradient(1200px at 20% 20%, rgba(76, 201, 240, 0.08), transparent),
+              radial-gradient(1200px at 80% 0%, rgba(124, 58, 237, 0.08), transparent),
+              var(--bg-gradient);
+}
+
+/* 卡片样式 */
+.glass-card {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
+}
+
+.el-card {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
+  color: #e6ecf5;
+  box-shadow: var(--shadow);
+}
+
+.el-card__header { border-bottom: 1px solid var(--border); }
+
+/* 按钮 */
+.el-button {
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.el-button--primary {
+  background: linear-gradient(120deg, var(--primary), var(--accent));
+  border-color: transparent;
+}
+
+.el-button--danger {
+  background: linear-gradient(120deg, #f87171, #ef476f);
+  border-color: transparent;
+}
+
+.el-button--success {
+  background: linear-gradient(120deg, #34d399, var(--success));
+  border-color: transparent;
+}
+
+.el-button.is-plain {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+}
+
+/* 输入与选择 */
+.el-input__inner,
+.el-textarea__inner,
+.el-select .el-input__inner {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: #e6ecf5;
+}
+
+/* 布局元素 */
+.el-header {
+  background: linear-gradient(90deg, rgba(76, 201, 240, 0.12), rgba(124, 58, 237, 0.12));
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.el-aside {
+  background: rgba(255, 255, 255, 0.03);
+  border-right: 1px solid var(--border);
+}
+
+.el-main {
+  background: transparent;
+  color: #e6ecf5;
+}
+
+.el-menu {
+  background: transparent;
+  border-right: none;
+}
+
+.el-menu-item {
+  border-radius: var(--radius-sm);
+  margin: 4px 0;
+}
+
+.el-menu-item.is-active {
+  background: rgba(76, 201, 240, 0.14);
+}
+
+/* 表格 */
+.el-table,
+.el-table__expanded-cell {
+  background: transparent;
+  color: #dfe7f3;
+}
+
+.el-table th,
+.el-table tr {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.el-table__body tr:hover > td {
+  background: rgba(76, 201, 240, 0.08) !important;
+}
+
+/* 卡片标题行 */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  color: #e6ecf5;
+}
+
+.muted { color: var(--muted); }
+
+/* 滚动条 */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.18);
+  border-radius: 20px;
+}

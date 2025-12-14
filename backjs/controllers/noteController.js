@@ -1,0 +1,66 @@
+const db = require('../config/db');
+
+// 获取当前用户笔记列表，可按类型筛选
+exports.getNotes = async (req, res) => {
+  const userId = req.user.id; // auth 中间件解析 token 后挂在 req.user
+  const typeId = req.query.typeId; // 可选筛选
+
+  let sql = 'SELECT n.*, nt.name as type_name FROM notes n LEFT JOIN note_types nt ON n.type_id = nt.id WHERE n.user_id=?';
+  const params = [userId];
+
+  if (typeId) {
+    sql += ' AND n.type_id=?';
+    params.push(typeId);
+  }
+
+  const [rows] = await db.query(sql, params);
+  res.json(rows);
+};
+
+// 新建笔记
+exports.createNote = async (req, res) => {
+  const { title, content, type_id } = req.body;
+  const userId = req.user.id;
+
+  const [result] = await db.query(
+    'INSERT INTO notes (title, content, type_id, user_id) VALUES (?,?,?,?)',
+    [title, JSON.stringify(content), type_id, userId]
+  );
+
+  res.json({ id: result.insertId, msg: '创建成功' });
+};
+
+// 删除笔记
+exports.deleteNote = async (req, res) => {
+  const noteId = req.params.id;
+  const userId = req.user.id;
+
+  await db.query('DELETE FROM notes WHERE id=? AND user_id=?', [noteId, userId]);
+  res.json({ msg: '删除成功' });
+};
+
+// 收藏 / 取消收藏
+exports.toggleFavorite = async (req, res) => {
+  const noteId = req.params.id;
+  const userId = req.user.id;
+
+  // 查询当前状态
+  const [rows] = await db.query('SELECT is_favorite FROM notes WHERE id=? AND user_id=?', [noteId, userId]);
+  if (!rows.length) return res.status(404).json({ msg: '笔记不存在' });
+
+  const newFav = !rows[0].is_favorite;
+  await db.query('UPDATE notes SET is_favorite=? WHERE id=? AND user_id=?', [newFav, noteId, userId]);
+
+  res.json({ is_favorite: newFav });
+};
+
+// 获取所有笔记类型
+exports.getTypes = async (req, res) => {
+  try {
+    const [rows] = await db.query('SELECT * FROM note_types');
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ msg: '获取笔记类型失败' });
+  }
+};
