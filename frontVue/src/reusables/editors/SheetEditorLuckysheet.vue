@@ -23,6 +23,10 @@ import 'luckysheet/dist/plugins/css/pluginsCss.css';
 import 'luckysheet/dist/plugins/plugins.css';
 import 'luckysheet/dist/css/luckysheet.css';
 import 'luckysheet/dist/assets/iconfont/iconfont.css';
+// 提供一个最小 spectrum stub，防止缺失插件时报错
+if (!window.$.fn.spectrum) {
+  window.$.fn.spectrum = function () { return this; };
+}
 // 插件需在全局 jQuery 之后加载
 require('luckysheet/dist/plugins/js/plugin.js');
 
@@ -97,6 +101,7 @@ export default {
         container: containerId,
         lang: 'zh',
         allowUpdate: true,
+        showinfobar: false, // 隐藏左上角“返回”信息区，避免误点
         data,
         hook: {
           updated() {
